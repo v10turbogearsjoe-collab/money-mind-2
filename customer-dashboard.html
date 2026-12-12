@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Money Mind — Isolated Customer Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            50: '#f0f4f8',
+                            100: '#d9e2ec',
+                            200: '#bcccdc',
+                            700: '#2c5282',
+                            800: '#1b365d',
+                            900: '#102a43',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #f0fdfa 100%);
+            color: #1e293b;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        @keyframes livePulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.85); }
+        }
+        .live-dot {
+            animation: livePulse 1s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Read-Only Header (No editing, template switching, export, or print controls) -->
+    <header class="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 text-white shadow-xl sticky top-0 z-30 border-b border-indigo-500/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap items-center justify-between py-3.5 gap-4">
+                <!-- Brand & Read-Only Company Identity -->
+                <div class="flex items-center gap-3.5 flex-1 min-w-[260px]">
+                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-2xl text-white shadow-lg shadow-emerald-500/25 shrink-0">
+                        <i class="fa-solid fa-building-shield"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 flex-wrap mb-1">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-400/20 to-sky-400/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-extrabold tracking-wide uppercase">
+                                <i class="fa-solid fa-brain text-[10px]"></i>
+                                <span>Money Mind</span>
+                            </span>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-sky-200 text-[11px] font-bold">
+                                <i class="fa-solid fa-shield-halved text-[10px]"></i>
+                                <span>Isolated Customer View</span>
+                            </span>
+                        </div>
+                        <h1 id="header-company-name" class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+                            Horizon Trading & Supplies Co.
+                        </h1>
+                        <p id="header-company-tagline" class="text-xs text-slate-300 mt-0.5">
+                            Read-Only Executive Dashboard — Live Financial Snapshot
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right Status: System Balance Badge + 1s Live Sync Indicator -->
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <div id="live-sync-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-emerald-200 text-xs font-bold" title="Automatically polls storage every 1 second for live updates">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot inline-block"></span>
+                        <span>Live 1s Sync</span>
+                        <span id="last-sync-clock" class="font-mono text-[11px] text-slate-300 tabular-nums">--:--:--</span>
+                    </div>
+
+                    <div id="global-balance-badge" class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs sm:text-sm font-bold">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>System 100% Balanced</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Content Only -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Executive Summary Banner -->
+        <div class="bg-gradient-to-r from-white via-indigo-50/60 to-sky-50/60 rounded-2xl p-5 border border-indigo-100 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1">
+                        <i class="fa-solid fa-brain text-[10px]"></i> Money Mind
+                    </span>
+                    <span class="company-name-ref text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 border border-indigo-200">
+                        Horizon Trading & Supplies Co.
+                    </span>
+                    <span id="biz-template-pill" class="text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                        Trading Company
+                    </span>
+                </div>
+                <h2 class="text-xl font-extrabold text-slate-900 mt-1">Executive Summary & Financial Performance</h2>
+                <p class="text-sm text-slate-600 mt-0.5">
+                    Standalone read-only view refreshed automatically every second when accounting data changes.
+                </p>
+            </div>
+            <div class="text-left sm:text-right bg-white/90 px-4 py-2.5 rounded-xl border border-indigo-100 shadow-2xs shrink-0">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Auto-Refresh Cadence</div>
+                <div id="sync-status-text" class="text-xs font-extrabold text-emerald-700 mt-0.5">
+                    Every 1.0s · Active
+                </div>
+            </div>
+        </div>
+
+        <!-- 8 Executive KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="kpi-grid"></div>
+
+        <!-- Financial Health & Key Ratios Section -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="text-base font-extrabold text-navy-800 flex items-center gap-2">
+                        <i class="fa-solid fa-gauge-high text-indigo-600"></i>
+                        <span>Key Financial Ratios & Health Indicators</span>
+                    </h3>
+                    <p class="text-xs text-slate-500">Liquidity, solvency (leverage), and profitability ratios computed from live ledger balances</p>
+                </div>
+                <span class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-800 text-xs font-bold self-start sm:self-auto">Ratio Analysis</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="ratios-grid"></div>
+        </div>
+
+        <!-- Time-Series Trends Row (Revenues vs Expenses & Assets vs Liabilities) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-base font-extrabold text-navy-800">Revenue & Expenses Trend</h3>
+                        <p class="text-xs text-slate-500">Cumulative revenue vs. cumulative expenses trajectory across dates</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-bold">Performance Trend</span>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="revExpTrendChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-base font-extrabold text-navy-800">Assets & Liabilities Trend</h3>
+                        <p class="text-xs text-slate-500">Balance sheet growth trajectory of total assets vs. liabilities</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-lg bg-sky-50 text-sky-800 text-xs font-bold">Position Trend</span>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="assetsLiabTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Breakdown Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-base font-extrabold text-navy-800">Revenue, Expenses & Net Profit Summary</h3>
+                        <p class="text-xs text-slate-500">Operating performance comparison derived from Income Statement balances</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-lg bg-navy-50 text-navy-800 text-xs font-bold">Income Statement</span>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="incomeChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-base font-extrabold text-navy-800">Financial Position Structure</h3>
+                        <p class="text-xs text-slate-500">Assets, Liabilities & Equity distribution</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-lg bg-navy-50 text-navy-800 text-xs font-bold">Balance Sheet</span>
+                </div>
+                <div class="relative h-72 w-full flex items-center justify-center">
+                    <canvas id="balanceChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Posted Journal Entries Summary (Read-Only) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-extrabold text-navy-800">Recent Posted Journal Entries</h3>
+                    <p class="text-xs text-slate-500">Latest 5 transactions posted to the General Ledger (Read-Only Snapshot)</p>
+                </div>
+                <span id="posted-entries-badge" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">0 Entries</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                        <tr>
+                            <th class="py-3 px-4">Entry #</th>
+                            <th class="py-3 px-4">Date</th>
+                            <th class="py-3 px-4">Description</th>
+                            <th class="py-3 px-4">Accounts Involved</th>
+                            <th class="py-3 px-4 text-right">Total Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dashboard-recent-entries" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Read-Only Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <div>
+                <span class="font-extrabold text-emerald-700">Money Mind</span> ·
+                <span class="company-name-ref font-bold text-navy-800">Horizon Trading & Supplies Co.</span> —
+                Isolated Read-Only Executive Dashboard
+            </div>
+            <div>Refreshed automatically every 1 second from local accounting storage</div>
+        </div>
+    </footer>
+
+    <script>
+        // Exact localStorage keys shared with the main Money Mind accounting application
+        const STORAGE_KEYS = {
+            BIZ_TYPE: 'erp_lite_en_biztype_v1',
+            COMPANY: 'erp_lite_en_company_v1',
+            ACCOUNTS: 'erp_lite_en_accounts_v1',
+            ENTRIES: 'erp_lite_en_entries_v1'
+        };
+
+        // Fallback seed data if storage is completely empty on first load
+        const FALLBACK_ACCOUNTS = [
+            { code: '101', name: 'Cash & Bank', category: 'Assets', subCategory: 'Current Assets', normalBalance: 'Debit', statement: 'Balance Sheet' },
+            { code: '102', name: 'Accounts Receivable', category: 'Assets', subCategory: 'Current Assets', normalBalance: 'Debit', statement: 'Balance Sheet' },
+            { code: '103', name: 'Merchandise Inventory', category: 'Assets', subCategory: 'Current Assets', normalBalance: 'Debit', statement: 'Balance Sheet' },
+            { code: '104', name: 'Furniture & Equipment', category: 'Assets', subCategory: 'Fixed Assets', normalBalance: 'Debit', statement: 'Balance Sheet' },
+            { code: '201', name: 'Accounts Payable', category: 'Liabilities', subCategory: 'Current Liabilities', normalBalance: 'Credit', statement: 'Balance Sheet' },
+            { code: '202', name: 'Accrued Expenses', category: 'Liabilities', subCategory: 'Current Liabilities', normalBalance: 'Credit', statement: 'Balance Sheet' },
+            { code: '301', name: 'Share Capital', category: 'Equity', subCategory: 'Shareholders Equity', normalBalance: 'Credit', statement: 'Balance Sheet' },
+            { code: '401', name: 'Sales Revenue', category: 'Revenue', subCategory: 'Operating Revenue', normalBalance: 'Credit', statement: 'Income Statement' },
+            { code: '501', name: 'Cost of Goods Sold', category: 'Expenses', subCategory: 'Cost of Goods Sold', normalBalance: 'Debit', statement: 'Income Statement' },
+            { code: '502', name: 'Salaries & Wages Expense', category: 'Expenses', subCategory: 'Operating Expenses', normalBalance: 'Debit', statement: 'Income Statement' },
+            { code: '503', name: 'Rent & Utilities Expense', category: 'Expenses', subCategory: 'Operating Expenses', normalBalance: 'Debit', statement: 'Income Statement' },
+            { code: '504', name: 'Marketing & Admin Expense', category: 'Expenses', subCategory: 'Operating Expenses', normalBalance: 'Debit', statement: 'Income Statement' }
+        ];
+
+        const FALLBACK_ENTRIES = [
+            { id: 'JV-001', date: '2025-01-01', description: 'Initial capital deposit into company bank account', lines: [{ accountCode: '101', debit: 500000, credit: 0, note: 'Bank deposit' }, { accountCode: '301', debit: 0, credit: 500000, note: 'Issued share capital' }] },
+            { id: 'JV-002', date: '2025-01-03', description: 'Purchased office furniture and computer equipment in cash', lines: [{ accountCode: '104', debit: 85000, credit: 0, note: 'Office equipment' }, { accountCode: '101', debit: 0, credit: 85000, note: 'Cash payment' }] },
+            { id: 'JV-003', date: '2025-01-05', description: 'Purchased merchandise inventory on credit from suppliers', lines: [{ accountCode: '103', debit: 120000, credit: 0, note: 'Inventory restock' }, { accountCode: '201', debit: 0, credit: 120000, note: 'Payable to vendors' }] },
+            { id: 'JV-004', date: '2025-01-10', description: 'Cash sales collected during first half of the month', lines: [{ accountCode: '101', debit: 145000, credit: 0, note: 'Cash receipts' }, { accountCode: '401', debit: 0, credit: 145000, note: 'Cash sales' }] },
+            { id: 'JV-005', date: '2025-01-15', description: 'Credit sales billed to corporate customers', lines: [{ accountCode: '102', debit: 95000, credit: 0, note: 'Customer invoices' }, { accountCode: '401', debit: 0, credit: 95000, note: 'Credit sales' }] },
+            { id: 'JV-006', date: '2025-01-18', description: 'Recorded cost of goods sold and inventory reduction', lines: [{ accountCode: '501', debit: 82000, credit: 0, note: 'COGS recognition' }, { accountCode: '103', debit: 0, credit: 82000, note: 'Inventory issued' }] },
+            { id: 'JV-007', date: '2025-01-22', description: 'Partial settlement of supplier accounts payable', lines: [{ accountCode: '201', debit: 50000, credit: 0, note: 'Vendor payment' }, { accountCode: '101', debit: 0, credit: 50000, note: 'Wire transfer' }] },
+            { id: 'JV-008', date: '2025-01-25', description: 'Paid January staff salaries and wages', lines: [{ accountCode: '502', debit: 38000, credit: 0, note: 'January payroll' }, { accountCode: '101', debit: 0, credit: 38000, note: 'Bank disbursement' }] },
+            { id: 'JV-009', date: '2025-01-28', description: 'Paid office rent, electricity, and internet bills', lines: [{ accountCode: '503', debit: 15000, credit: 0, note: 'Rent & utilities' }, { accountCode: '101', debit: 0, credit: 15000, note: 'Cash payment' }] },
+            { id: 'JV-010', date: '2025-01-30', description: 'Paid digital marketing campaign and administrative expenses', lines: [{ accountCode: '504', debit: 12000, credit: 0, note: 'Marketing & admin' }, { accountCode: '101', debit: 0, credit: 12000, note: 'Cash payment' }] }
+        ];
+
+        const BIZ_LABELS = {
+            trading: 'Trading Company',
+            service: 'Service Company',
+            manufacturing: 'Manufacturing Company'
+        };
+
+        let businessType = 'trading';
+        let companyInfo = {
+            name: 'Horizon Trading & Supplies Co.',
+            tagline: 'Read-Only Executive Dashboard — Live Financial Snapshot'
+        };
+        let accounts = [];
+        let entries = [];
+        let lastSignature = '';
+
+        let revExpTrendChartInstance = null;
+        let assetsLiabTrendChartInstance = null;
+        let incomeChartInstance = null;
+        let balanceChartInstance = null;
+
+        function formatMoney(num) {
+            const val = Number(num) || 0;
+            return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatClockNow() {
+            const now = new Date();
+            return now.toLocaleTimeString('en-GB', { hour12: false });
+        }
+
+        // Reads raw localStorage values and returns a signature + parsed state
+        function readStorageSnapshot() {
+            let rawBiz = '';
+            let rawCompany = '';
+            let rawAccounts = '';
+            let rawEntries = '';
+
+            try {
+                rawBiz = localStorage.getItem(STORAGE_KEYS.BIZ_TYPE) || '';
+                rawCompany = localStorage.getItem(STORAGE_KEYS.COMPANY) || '';
+                rawAccounts = localStorage.getItem(STORAGE_KEYS.ACCOUNTS) || '';
+                rawEntries = localStorage.getItem(STORAGE_KEYS.ENTRIES) || '';
+            } catch (e) {
+                console.error('Error reading localStorage:', e);
+            }
+
+            const signature = `${rawBiz}||${rawCompany}||${rawAccounts}||${rawEntries}`;
+
+            let parsedBiz = BIZ_LABELS[rawBiz] ? rawBiz : 'trading';
+            let parsedCompany = {
+                name: 'Horizon Trading & Supplies Co.',
+                tagline: 'Read-Only Executive Dashboard — Live Financial Snapshot'
+            };
+            let parsedAccounts = JSON.parse(JSON.stringify(FALLBACK_ACCOUNTS));
+            let parsedEntries = JSON.parse(JSON.stringify(FALLBACK_ENTRIES));
+
+            try {
+                if (rawCompany) {
+                    const c = JSON.parse(rawCompany);
+                    if (c && c.name) {
+                        parsedCompany = {
+                            name: String(c.name),
+                            tagline: c.tagline ? String(c.tagline) : 'Read-Only Executive Dashboard — Live Financial Snapshot'
+                        };
+                    }
+                }
+            } catch (e) {}
+
+            try {
+                if (rawAccounts) {
+                    const a = JSON.parse(rawAccounts);
+                    if (Array.isArray(a) && a.length > 0) {
+                        parsedAccounts = a;
+                    }
+                }
+            } catch (e) {}
+
+            try {
+                if (rawEntries) {
+                    const ent = JSON.parse(rawEntries);
+                    if (Array.isArray(ent)) {
+                        parsedEntries = ent;
+                    }
+                }
+            } catch (e) {}
+
+            return {
+                signature,
+                businessType: parsedBiz,
+                companyInfo: parsedCompany,
+                accounts: parsedAccounts,
+                entries: parsedEntries
+            };
+        }
+
+        function applyCompanyHeader() {
+            document.getElementById('header-company-name').textContent = companyInfo.name;
+            document.getElementById('header-company-tagline').textContent = companyInfo.tagline;
+            document.getElementById('biz-template-pill').textContent = BIZ_LABELS[businessType] || 'Trading Company';
+            document.title = `Money Mind | ${companyInfo.name} — Customer Dashboard`;
+            document.querySelectorAll('.company-name-ref').forEach(el => {
+                el.textContent = companyInfo.name;
+            });
+        }
+
+        function computeAccountingState() {
+            const accountMap = {};
+            accounts.forEach(acc => {
+                accountMap[acc.code] = {
+                    ...acc,
+                    totalDebit: 0,
+                    totalCredit: 0,
+                    debitBalance: 0,
+                    creditBalance: 0,
+                    netBalance: 0
+                };
+            });
+
+            const sortedEntries = [...entries].sort((a, b) =>
+                String(a.date || '').localeCompare(String(b.date || '')) ||
+                String(a.id || '').localeCompare(String(b.id || ''))
+            );
+
+            const dateSnapshots = {};
+            let runningRev = 0;
+            let runningExp = 0;
+            let runningAssets = 0;
+            let runningLiabilities = 0;
+
+            sortedEntries.forEach(entry => {
+                (entry.lines || []).forEach(line => {
+                    const debit = Number(line.debit) || 0;
+                    const credit = Number(line.credit) || 0;
+                    const acc = accountMap[line.accountCode];
+                    if (acc) {
+                        acc.totalDebit += debit;
+                        acc.totalCredit += credit;
+                        const delta = acc.normalBalance === 'Debit' ? (debit - credit) : (credit - debit);
+                        acc.netBalance += delta;
+
+                        if (acc.category === 'Revenue') runningRev += (credit - debit);
+                        else if (acc.category === 'Expenses') runningExp += (debit - credit);
+                        else if (acc.category === 'Assets') runningAssets += (debit - credit);
+                        else if (acc.category === 'Liabilities') runningLiabilities += (credit - debit);
+                    }
+                });
+
+                if (entry.date) {
+                    dateSnapshots[entry.date] = {
+                        date: entry.date,
+                        revenue: runningRev,
+                        expenses: runningExp,
+                        assets: runningAssets,
+                        liabilities: runningLiabilities
+                    };
+                }
+            });
+
+            const trendSeries = {
+                labels: Object.keys(dateSnapshots),
+                revenues: Object.values(dateSnapshots).map(d => d.revenue),
+                expenses: Object.values(dateSnapshots).map(d => d.expenses),
+                assets: Object.values(dateSnapshots).map(d => d.assets),
+                liabilities: Object.values(dateSnapshots).map(d => d.liabilities)
+            };
+
+            let tbTotalDebitBal = 0;
+            let tbTotalCreditBal = 0;
+
+            Object.values(accountMap).forEach(acc => {
+                if (acc.totalDebit > acc.totalCredit) {
+                    acc.debitBalance = acc.totalDebit - acc.totalCredit;
+                    acc.creditBalance = 0;
+                } else if (acc.totalCredit > acc.totalDebit) {
+                    acc.creditBalance = acc.totalCredit - acc.totalDebit;
+                    acc.debitBalance = 0;
+                } else {
+                    acc.debitBalance = 0;
+                    acc.creditBalance = 0;
+                }
+                tbTotalDebitBal += acc.debitBalance;
+                tbTotalCreditBal += acc.creditBalance;
+            });
+
+            const revenueAccounts = Object.values(accountMap).filter(a => a.category === 'Revenue');
+            const cogsAccounts = Object.values(accountMap).filter(a => a.category === 'Expenses' && a.subCategory === 'Cost of Goods Sold');
+            const opexAccounts = Object.values(accountMap).filter(a => a.category === 'Expenses' && a.subCategory !== 'Cost of Goods Sold');
+
+            const totalRevenue = revenueAccounts.reduce((sum, a) => sum + (a.creditBalance - a.debitBalance), 0);
+            const totalCOGS = cogsAccounts.reduce((sum, a) => sum + (a.debitBalance - a.creditBalance), 0);
+            const totalOpex = opexAccounts.reduce((sum, a) => sum + (a.debitBalance - a.creditBalance), 0);
+            const totalAllExpenses = totalCOGS + totalOpex;
+            const netProfit = totalRevenue - totalAllExpenses;
+            const netProfitMargin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
+
+            const currentAssets = Object.values(accountMap).filter(a => a.category === 'Assets' && a.subCategory === 'Current Assets');
+            const fixedAssets = Object.values(accountMap).filter(a => a.category === 'Assets' && a.subCategory !== 'Current Assets');
+            const liabilities = Object.values(accountMap).filter(a => a.category === 'Liabilities');
+            const currentLiabilitiesList = liabilities.filter(a => a.subCategory === 'Current Liabilities');
+            const equityAccounts = Object.values(accountMap).filter(a => a.category === 'Equity');
+
+            const totalCurrentAssets = currentAssets.reduce((sum, a) => sum + (a.debitBalance - a.creditBalance), 0);
+            const totalFixedAssets = fixedAssets.reduce((sum, a) => sum + (a.debitBalance - a.creditBalance), 0);
+            const totalAssets = totalCurrentAssets + totalFixedAssets;
+
+            const totalLiabilities = liabilities.reduce((sum, a) => sum + (a.creditBalance - a.debitBalance), 0);
+            const totalCurrentLiabilities = currentLiabilitiesList.length > 0
+                ? currentLiabilitiesList.reduce((sum, a) => sum + (a.creditBalance - a.debitBalance), 0)
+                : totalLiabilities;
+
+            const totalPaidInEquity = equityAccounts.reduce((sum, a) => sum + (a.creditBalance - a.debitBalance), 0);
+            const totalEquityWithNetProfit = totalPaidInEquity + netProfit;
+            const totalLiabilitiesAndEquity = totalLiabilities + totalEquityWithNetProfit;
+
+            const inventoryTotal = currentAssets
+                .filter(a => a.name.toLowerCase().includes('inventory') || a.name.toLowerCase().includes('prepaid'))
+                .reduce((sum, a) => sum + (a.debitBalance - a.creditBalance), 0);
+
+            const currentRatio = totalCurrentLiabilities > 0 ? (totalCurrentAssets / totalCurrentLiabilities) : null;
+            const quickRatio = totalCurrentLiabilities > 0 ? ((totalCurrentAssets - inventoryTotal) / totalCurrentLiabilities) : null;
+            const debtToEquity = totalEquityWithNetProfit > 0 ? (totalLiabilities / totalEquityWithNetProfit) : null;
+            const debtToAssetsPct = totalAssets > 0 ? (totalLiabilities / totalAssets) * 100 : 0;
+            const roe = totalEquityWithNetProfit > 0 ? (netProfit / totalEquityWithNetProfit) * 100 : null;
+            const roa = totalAssets > 0 ? (netProfit / totalAssets) * 100 : null;
+
+            const cashBalance = accountMap['101'] ? (accountMap['101'].debitBalance - accountMap['101'].creditBalance) : 0;
+            const isSystemBalanced = Math.abs(tbTotalDebitBal - tbTotalCreditBal) < 0.01 && Math.abs(totalAssets - totalLiabilitiesAndEquity) < 0.01;
+
+            return {
+                accountMap,
+                sortedEntries,
+                trendSeries,
+                totalRevenue,
+                totalAllExpenses,
+                netProfit,
+                netProfitMargin,
+                totalCurrentAssets,
+                totalFixedAssets,
+                totalAssets,
+                totalLiabilities,
+                totalEquityWithNetProfit,
+                currentRatio,
+                quickRatio,
+                debtToEquity,
+                debtToAssetsPct,
+                roe,
+                roa,
+                cashBalance,
+                isSystemBalanced
+            };
+        }
+
+        function renderDashboard(state) {
+            const globalBadge = document.getElementById('global-balance-badge');
+            if (state.isSystemBalanced) {
+                globalBadge.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs sm:text-sm font-bold';
+                globalBadge.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>System 100% Balanced</span>`;
+            } else {
+                globalBadge.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs sm:text-sm font-bold';
+                globalBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i><span>Balance Discrepancy!</span>`;
+            }
+
+            document.getElementById('posted-entries-badge').textContent = `${entries.length} ${entries.length === 1 ? 'Entry' : 'Entries'}`;
+
+            const kpis = [
+                {
+                    title: 'Total Revenue',
+                    value: formatMoney(state.totalRevenue),
+                    sub: 'Period sales & service income',
+                    icon: 'fa-arrow-trend-up',
+                    color: 'text-emerald-700',
+                    bg: 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-500/30',
+                    cardBg: 'bg-gradient-to-br from-white to-emerald-50/60',
+                    border: 'border-emerald-200'
+                },
+                {
+                    title: 'Total Costs & Expenses',
+                    value: formatMoney(state.totalAllExpenses),
+                    sub: 'All period costs & expenses',
+                    icon: 'fa-arrow-trend-down',
+                    color: 'text-rose-700',
+                    bg: 'bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-sm shadow-rose-500/30',
+                    cardBg: 'bg-gradient-to-br from-white to-rose-50/60',
+                    border: 'border-rose-200'
+                },
+                {
+                    title: 'Net Income / (Loss)',
+                    value: formatMoney(state.netProfit),
+                    sub: `Net Profit Margin: ${state.netProfitMargin.toFixed(1)}%`,
+                    icon: 'fa-sack-dollar',
+                    color: state.netProfit >= 0 ? 'text-indigo-800' : 'text-rose-700',
+                    bg: 'bg-gradient-to-br from-indigo-600 to-blue-700 text-white shadow-sm shadow-indigo-500/30',
+                    cardBg: 'bg-gradient-to-br from-white to-indigo-50/70',
+                    border: 'border-indigo-200'
+                },
+                {
+                    title: 'Available Cash Balance',
+                    value: formatMoney(state.cashBalance),
+                    sub: 'Cash & Bank Account (101)',
+                    icon: 'fa-wallet',
+                    color: 'text-sky-700',
+                    bg: 'bg-gradient-to-br from-sky-500 to-cyan-600 text-white shadow-sm shadow-sky-500/30',
+                    cardBg: 'bg-gradient-to-br from-white to-sky-50/60',
+                    border: 'border-sky-200'
+                },
+                {
+                    title: 'Total Assets',
+                    value: formatMoney(state.totalAssets),
+                    sub: 'Current + Fixed Assets',
+                    icon: 'fa-building',
+                    color: 'text-violet-700',
+                    bg: 'bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow-sm shadow-violet-500/30',
+                    cardBg: 'bg-gradient-to-br from-white to-violet-50/60',
+                    border: 'border-violet-200'
+                },
+                {
+                    title: 'Total Liabilities',
+                    value: formatMoney(state.totalLiabilities),
+                    sub: 'Vendor payables & accruals',
+                    icon: 'fa-hand-holding-dollar',
+                    color: 'text-amber-700',
+                    bg: 'bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm shadow-amber-500/30',
+                    cardBg: 'bg-gradient-to-br from-white to-amber-50/60',
+                    border: 'border-amber-200'
+                },
+                {
+                    title: 'Shareholders\' Equity',
+                    value: formatMoney(state.totalEquityWithNetProfit),
+                    sub: 'Paid-in capital + net income',
+                    icon: 'fa-chart-line',
+                    color: 'text-teal-700',
+                    bg: 'bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-sm shadow-teal-500/30',
+                    cardBg: 'bg-gradient-to-br from-white to-teal-50/60',
+                    border: 'border-teal-200'
+                },
+                {
+                    title: 'Accounting Balance Status',
+                    value: state.isSystemBalanced ? 'Balanced 100% ✓' : 'Unbalanced ✗',
+                    sub: `Posted Entries: ${entries.length}`,
+                    icon: 'fa-scale-balanced',
+                    color: state.isSystemBalanced ? 'text-emerald-700' : 'text-rose-700',
+                    bg: state.isSystemBalanced ? 'bg-gradient-to-br from-emerald-500 to-green-600 text-white shadow-sm' : 'bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-sm',
+                    cardBg: state.isSystemBalanced ? 'bg-gradient-to-br from-white to-emerald-50/70' : 'bg-gradient-to-br from-white to-rose-50/70',
+                    border: state.isSystemBalanced ? 'border-emerald-300' : 'border-rose-300'
+                }
+            ];
+
+            document.getElementById('kpi-grid').innerHTML = kpis.map(kpi => `
+                <div class="${kpi.cardBg} rounded-2xl p-4 border ${kpi.border} shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-bold text-slate-600">${kpi.title}</p>
+                            <h3 class="text-xl font-extrabold ${kpi.color} mt-1.5 tabular-nums">${kpi.value}</h3>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl ${kpi.bg} flex items-center justify-center text-base shrink-0">
+                            <i class="fa-solid ${kpi.icon}"></i>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2.5 font-medium">${kpi.sub}</p>
+                </div>
+            `).join('');
+
+            const crVal = state.currentRatio !== null ? `${state.currentRatio.toFixed(2)}x` : 'N/A (No Debt)';
+            const qrVal = state.quickRatio !== null ? `${state.quickRatio.toFixed(2)}x` : 'N/A';
+            const crBadge = state.currentRatio === null
+                ? { text: 'Debt-Free', cls: 'bg-emerald-100 text-emerald-800' }
+                : state.currentRatio >= 1.5
+                    ? { text: 'Strong Liquidity', cls: 'bg-emerald-100 text-emerald-800' }
+                    : state.currentRatio >= 1.0
+                        ? { text: 'Adequate', cls: 'bg-amber-100 text-amber-800' }
+                        : { text: 'Low Liquidity', cls: 'bg-rose-100 text-rose-800' };
+
+            const levVal = state.debtToEquity !== null ? `${state.debtToEquity.toFixed(2)}x` : 'N/A';
+            const levBadge = state.debtToEquity === null
+                ? { text: 'N/A', cls: 'bg-slate-100 text-slate-700' }
+                : state.debtToEquity <= 1.0
+                    ? { text: 'Conservative', cls: 'bg-emerald-100 text-emerald-800' }
+                    : state.debtToEquity <= 2.0
+                        ? { text: 'Moderate', cls: 'bg-amber-100 text-amber-800' }
+                        : { text: 'High Leverage', cls: 'bg-rose-100 text-rose-800' };
+
+            const roeVal = state.roe !== null ? `${state.roe.toFixed(2)}%` : 'N/A';
+            const roeBadge = state.roe === null
+                ? { text: 'N/A', cls: 'bg-slate-100 text-slate-700' }
+                : state.roe >= 15
+                    ? { text: 'Excellent Return', cls: 'bg-emerald-100 text-emerald-800' }
+                    : state.roe > 0
+                        ? { text: 'Positive Return', cls: 'bg-sky-100 text-sky-800' }
+                        : { text: 'Negative Return', cls: 'bg-rose-100 text-rose-800' };
+
+            const roaVal = state.roa !== null ? `${state.roa.toFixed(2)}%` : 'N/A';
+            const roaBadge = state.roa === null
+                ? { text: 'N/A', cls: 'bg-slate-100 text-slate-700' }
+                : state.roa >= 8
+                    ? { text: 'High Efficiency', cls: 'bg-emerald-100 text-emerald-800' }
+                    : state.roa > 0
+                        ? { text: 'Profitable', cls: 'bg-sky-100 text-sky-800' }
+                        : { text: 'Loss Making', cls: 'bg-rose-100 text-rose-800' };
+
+            const ratios = [
+                {
+                    title: 'Liquidity Ratio (Current)',
+                    formula: 'Current Assets ÷ Current Liabilities',
+                    value: crVal,
+                    sub: `Quick Ratio (Acid-Test): ${qrVal}`,
+                    badge: crBadge,
+                    icon: 'fa-droplet',
+                    accent: 'text-sky-700 bg-sky-50 border-sky-200'
+                },
+                {
+                    title: 'Financial Leverage (D/E)',
+                    formula: 'Total Liabilities ÷ Shareholders\' Equity',
+                    value: levVal,
+                    sub: `Debt-to-Assets Ratio: ${state.debtToAssetsPct.toFixed(1)}%`,
+                    badge: levBadge,
+                    icon: 'fa-scale-unbalanced',
+                    accent: 'text-amber-700 bg-amber-50 border-amber-200'
+                },
+                {
+                    title: 'Return on Equity (ROE)',
+                    formula: 'Net Income ÷ Shareholders\' Equity',
+                    value: roeVal,
+                    sub: `Net Profit: ${formatMoney(state.netProfit)}`,
+                    badge: roeBadge,
+                    icon: 'fa-percent',
+                    accent: 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                },
+                {
+                    title: 'Return on Assets (ROA)',
+                    formula: 'Net Income ÷ Total Assets',
+                    value: roaVal,
+                    sub: `Total Assets: ${formatMoney(state.totalAssets)}`,
+                    badge: roaBadge,
+                    icon: 'fa-chart-column',
+                    accent: 'text-indigo-700 bg-indigo-50 border-indigo-200'
+                }
+            ];
+
+            document.getElementById('ratios-grid').innerHTML = ratios.map(r => `
+                <div class="rounded-xl p-4 border border-slate-200 bg-slate-50/50 hover:bg-white hover:shadow-sm transition">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="w-8 h-8 rounded-lg border ${r.accent} flex items-center justify-center text-sm shrink-0">
+                            <i class="fa-solid ${r.icon}"></i>
+                        </span>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${r.badge.cls}">${r.badge.text}</span>
+                    </div>
+                    <div class="text-xs font-bold text-slate-600">${r.title}</div>
+                    <div class="text-2xl font-extrabold text-navy-900 mt-1 tabular-nums">${r.value}</div>
+                    <div class="text-[11px] text-slate-400 font-mono mt-1">${r.formula}</div>
+                    <div class="text-xs text-slate-600 font-semibold mt-2 pt-2 border-t border-slate-200/70">${r.sub}</div>
+                </div>
+            `).join('');
+
+            const recent = [...state.sortedEntries].reverse().slice(0, 5);
+            const recentBody = document.getElementById('dashboard-recent-entries');
+            if (recent.length === 0) {
+                recentBody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No journal entries recorded yet.</td></tr>`;
+            } else {
+                recentBody.innerHTML = recent.map(ent => {
+                    const total = (ent.lines || []).reduce((s, l) => s + (Number(l.debit) || 0), 0);
+                    const accountsSummary = (ent.lines || []).map(l => {
+                        const acc = state.accountMap[l.accountCode];
+                        return acc ? acc.name : l.accountCode;
+                    }).join(' / ');
+
+                    return `
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="py-3 px-4 font-extrabold text-navy-800">${ent.id}</td>
+                            <td class="py-3 px-4 text-slate-600 tabular-nums">${ent.date}</td>
+                            <td class="py-3 px-4 font-semibold text-slate-800">${ent.description}</td>
+                            <td class="py-3 px-4 text-xs text-slate-500">${accountsSummary}</td>
+                            <td class="py-3 px-4 text-right font-extrabold text-emerald-700 tabular-nums">${formatMoney(total)}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            renderDashboardCharts(state);
+        }
+
+        function renderDashboardCharts(state) {
+            Chart.defaults.font.family = 'Inter, sans-serif';
+
+            const ctxTrend1 = document.getElementById('revExpTrendChart').getContext('2d');
+            if (revExpTrendChartInstance) revExpTrendChartInstance.destroy();
+
+            revExpTrendChartInstance = new Chart(ctxTrend1, {
+                type: 'line',
+                data: {
+                    labels: state.trendSeries.labels,
+                    datasets: [
+                        {
+                            label: 'Cumulative Revenue',
+                            data: state.trendSeries.revenues,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            fill: true,
+                            tension: 0.3
+                        },
+                        {
+                            label: 'Cumulative Expenses',
+                            data: state.trendSeries.expenses,
+                            borderColor: '#f43f5e',
+                            backgroundColor: 'rgba(244, 63, 94, 0.10)',
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            fill: true,
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: 'bold' } } },
+                        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${formatMoney(ctx.raw)}` } }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            const ctxTrend2 = document.getElementById('assetsLiabTrendChart').getContext('2d');
+            if (assetsLiabTrendChartInstance) assetsLiabTrendChartInstance.destroy();
+
+            assetsLiabTrendChartInstance = new Chart(ctxTrend2, {
+                type: 'line',
+                data: {
+                    labels: state.trendSeries.labels,
+                    datasets: [
+                        {
+                            label: 'Total Assets',
+                            data: state.trendSeries.assets,
+                            borderColor: '#4f46e5',
+                            backgroundColor: 'rgba(79, 70, 229, 0.12)',
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            fill: true,
+                            tension: 0.3
+                        },
+                        {
+                            label: 'Total Liabilities',
+                            data: state.trendSeries.liabilities,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            fill: true,
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: 'bold' } } },
+                        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${formatMoney(ctx.raw)}` } }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            const ctx1 = document.getElementById('incomeChart').getContext('2d');
+            if (incomeChartInstance) incomeChartInstance.destroy();
+
+            incomeChartInstance = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: ['Total Revenue', 'Total Expenses', 'Net Income'],
+                    datasets: [{
+                        label: 'Amount',
+                        data: [state.totalRevenue, state.totalAllExpenses, state.netProfit],
+                        backgroundColor: ['rgba(16, 185, 129, 0.88)', 'rgba(244, 63, 94, 0.88)', 'rgba(79, 70, 229, 0.92)'],
+                        borderRadius: 10,
+                        maxBarThickness: 56
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: ctx => ` ${formatMoney(ctx.raw)}` } }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            const ctx2 = document.getElementById('balanceChart').getContext('2d');
+            if (balanceChartInstance) balanceChartInstance.destroy();
+
+            balanceChartInstance = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Current Assets', 'Fixed Assets', 'Liabilities', 'Equity & Retained Profit'],
+                    datasets: [{
+                        data: [
+                            Math.max(0, state.totalCurrentAssets),
+                            Math.max(0, state.totalFixedAssets),
+                            Math.max(0, state.totalLiabilities),
+                            Math.max(0, state.totalEquityWithNetProfit)
+                        ],
+                        backgroundColor: ['#0ea5e9', '#1b365d', '#f59e0b', '#10b981'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 14, font: { size: 11, weight: 'bold' } } },
+                        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${formatMoney(ctx.raw)}` } }
+                    }
+                }
+            });
+        }
+
+        // Checks localStorage every 1 second and updates the UI whenever any data key changes
+        function syncFromStorage(forceRender = false) {
+            const snap = readStorageSnapshot();
+            document.getElementById('last-sync-clock').textContent = formatClockNow();
+
+            const changed = snap.signature !== lastSignature;
+            if (changed || forceRender) {
+                lastSignature = snap.signature;
+                businessType = snap.businessType;
+                companyInfo = snap.companyInfo;
+                accounts = snap.accounts;
+                entries = snap.entries;
+
+                applyCompanyHeader();
+                renderDashboard(computeAccountingState());
+
+                if (changed && !forceRender) {
+                    const statusEl = document.getElementById('sync-status-text');
+                    statusEl.textContent = 'Updated Just Now · Live 1s';
+                    setTimeout(() => {
+                        statusEl.textContent = 'Every 1.0s · Active';
+                    }, 900);
+                }
+            }
+        }
+
+        window.addEventListener('storage', function(e) {
+            if (!e.key || Object.values(STORAGE_KEYS).includes(e.key)) {
+                syncFromStorage(false);
+            }
+        });
+
+        window.onload = function() {
+            syncFromStorage(true);
+            setInterval(() => {
+                syncFromStorage(false);
+            }, 1000);
+        };
+    </script>
+</body>
+</html>
